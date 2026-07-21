@@ -15,3 +15,7 @@ export interface DictionaryResult {
   entries: DictionaryEntry[];
   provider: "free-dictionary" | "wiktionary";
 }
+
+export interface ReaderDictionaryNoteResponse {
+  note: string | null;
+}

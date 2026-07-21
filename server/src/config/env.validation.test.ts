@@ -134,4 +134,33 @@ describe('validateEnv', () => {
       }),
     ).not.toThrow();
   });
+
+  it('accepts valid Reader Dictionary configuration', () => {
+    expect(() =>
+      validateEnv({
+        ...BASE_ENV,
+        READER_DICTIONARY_BASE_URL: 'http://backend:8000/api',
+        READER_DICTIONARY_API_KEY: 'shared-secret',
+        READER_DICTIONARY_TIMEOUT_MS: '2500',
+      }),
+    ).not.toThrow();
+  });
+
+  it('rejects an invalid Reader Dictionary base URL', () => {
+    expect(() =>
+      validateEnv({
+        ...BASE_ENV,
+        READER_DICTIONARY_BASE_URL: 'backend:8000',
+      }),
+    ).toThrow('READER_DICTIONARY_BASE_URL must be a valid URL');
+  });
+
+  it.each(['0', '-1', '1.5', 'invalid'])('rejects invalid Reader Dictionary timeout %s', (timeout) => {
+    expect(() =>
+      validateEnv({
+        ...BASE_ENV,
+        READER_DICTIONARY_TIMEOUT_MS: timeout,
+      }),
+    ).toThrow('READER_DICTIONARY_TIMEOUT_MS');
+  });
 });

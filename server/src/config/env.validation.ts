@@ -79,6 +79,17 @@ const envSchema = z.object({
     .string()
     .transform((val) => val.trim())
     .optional(),
+  READER_DICTIONARY_BASE_URL: z
+    .string()
+    .trim()
+    .url('READER_DICTIONARY_BASE_URL must be a valid URL')
+    .refine((value) => ['http:', 'https:'].includes(new URL(value).protocol), 'READER_DICTIONARY_BASE_URL must be a valid URL')
+    .optional(),
+  READER_DICTIONARY_API_KEY: z
+    .string()
+    .transform((val) => val.trim())
+    .optional(),
+  READER_DICTIONARY_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
 });
 
 export function validateEnv(config: Record<string, unknown>) {

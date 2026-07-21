@@ -39,6 +39,7 @@ import type { FoliateLocationContext, FoliateRenderer } from './epub/composables
 import type { EpubReaderSettings } from '@bookorbit/types'
 import { findMatchingCfiRange } from './epub/utils'
 import { getFormatGroup } from '@bookorbit/types'
+import { lookupReaderDictionaryNote } from './epub/api/reader-dictionary'
 
 const PdfV4ReaderView = defineAsyncComponent(() => import('./pdf-v4/PdfV4ReaderView.vue'))
 
@@ -65,6 +66,7 @@ const searchInitialQuery = ref('')
 const sectionFractions = ref<number[]>([])
 const sidebarLocationMetaByCfi = ref<Record<string, { chapterTitle: string | null; percentage: number | null }>>({})
 let sidebarLocationResolveSeq = 0
+let dictionaryNoteRequestSequence = 0
 
 const bookSettings = useReaderSettings(fileId, fileFormat)
 // False when overrideBookFormatting is off and the book has no per-book delta.
@@ -264,12 +266,45 @@ const { handleHighlight, handleOpenNoteDialog, handleSaveNote } = useReaderAnnot
   redrawAnnotation,
 })
 
+function isCurrentDictionaryNoteRequest(requestSequence: number, selectedText: string, selectedCfi: string | null): boolean {
+  return requestSequence === dictionaryNoteRequestSequence && selection.text.value.trim() === selectedText && selection.cfi.value === selectedCfi
+}
+
+async function handleAddNote() {
+  const selectedText = selection.text.value.trim()
+  const selectedCfi = selection.cfi.value
+  const requestSequence = ++dictionaryNoteRequestSequence
+  selection.dismiss()
+  const loadingToastId = toast.loading(t('common.loading'))
+
+  try {
+    const note = await lookupReaderDictionaryNote(selectedText)
+    if (!isCurrentDictionaryNoteRequest(requestSequence, selectedText, selectedCfi)) return
+
+    if (note !== null) {
+      selection.openNoteDialog(note)
+      return
+    }
+
+    toast.info(t('reader.dictionary.noDefinition'))
+    handleOpenNoteDialog()
+  } catch {
+    if (!isCurrentDictionaryNoteRequest(requestSequence, selectedText, selectedCfi)) return
+    toast.error(t('reader.dictionary.loadError'))
+    handleOpenNoteDialog()
+  } finally {
+    toast.dismiss(loadingToastId)
+  }
+}
+
 function handleTextSelected(detail: SelectionDetail) {
+  dictionaryNoteRequestSequence += 1
   const match = findMatchingCfiRange(annotations.annotations.value, detail.cfi)
   selection.show(detail, match?.id ?? null)
 }
 
 function handleAnnotationClick(cfi: string, popupPosition: { x: number; y: number; showBelow: boolean }) {
+  dictionaryNoteRequestSequence += 1
   const ann = annotations.annotations.value.find((a) => a.cfi === cfi)
   if (!ann) return
   selection.show({ text: ann.text, cfi, popupPosition }, ann.id)
@@ -680,7 +715,7 @@ watch(
       @search="() => openSearchWithText(selection.text.value)"
       @translate="handleTranslate"
       @define="handleDefine"
-      @note="handleOpenNoteDialog"
+      @note="handleAddNote"
       @deleteAnnotation="handleDeleteAnnotation"
       @dismiss="selection.dismiss()"
     />

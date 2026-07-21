@@ -58,6 +58,12 @@ export const oidcRuntimeConfig = registerAs('oidcRuntime', () => ({
   tokenExchangeTimeoutMs: parsePositiveInteger(process.env.OIDC_TOKEN_EXCHANGE_TIMEOUT_MS, 10_000),
 }));
 
+export const readerDictionaryConfig = registerAs('readerDictionary', () => ({
+  baseUrl: process.env.READER_DICTIONARY_BASE_URL?.trim() || undefined,
+  apiKey: process.env.READER_DICTIONARY_API_KEY?.trim() || undefined,
+  timeoutMs: parsePositiveInteger(process.env.READER_DICTIONARY_TIMEOUT_MS, 5_000),
+}));
+
 function parsePositiveInteger(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 1) {

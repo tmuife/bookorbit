@@ -1,6 +1,16 @@
 import { resolve } from 'path';
 
-import { appConfig, authConfig, dbConfig, emailConfig, fileWriteConfig, migrationConfig, oidcRuntimeConfig, storageConfig } from './config';
+import {
+  appConfig,
+  authConfig,
+  dbConfig,
+  emailConfig,
+  fileWriteConfig,
+  migrationConfig,
+  oidcRuntimeConfig,
+  readerDictionaryConfig,
+  storageConfig,
+} from './config';
 
 const ORIGINAL_ENV = process.env;
 
@@ -30,6 +40,9 @@ function resetEnv(): void {
   delete process.env.OIDC_JWKS_CACHE_TTL_SECS;
   delete process.env.OIDC_CLOCK_TOLERANCE_SECS;
   delete process.env.OIDC_TOKEN_EXCHANGE_TIMEOUT_MS;
+  delete process.env.READER_DICTIONARY_BASE_URL;
+  delete process.env.READER_DICTIONARY_API_KEY;
+  delete process.env.READER_DICTIONARY_TIMEOUT_MS;
 }
 
 describe('config', () => {
@@ -192,5 +205,33 @@ describe('config', () => {
       clockToleranceSecs: 30,
       tokenExchangeTimeoutMs: 10000,
     });
+  });
+
+  it('uses optional Reader Dictionary values and the default timeout', () => {
+    expect(readerDictionaryConfig()).toEqual({
+      baseUrl: undefined,
+      apiKey: undefined,
+      timeoutMs: 5000,
+    });
+  });
+
+  it('reads and trims Reader Dictionary configuration', () => {
+    process.env.READER_DICTIONARY_BASE_URL = ' http://backend:8000/api ';
+    process.env.READER_DICTIONARY_API_KEY = ' shared-secret ';
+    process.env.READER_DICTIONARY_TIMEOUT_MS = '2500';
+
+    expect(readerDictionaryConfig()).toEqual({
+      baseUrl: 'http://backend:8000/api',
+      apiKey: 'shared-secret',
+      timeoutMs: 2500,
+    });
+  });
+
+  it('uses the Reader Dictionary timeout fallback for invalid values', () => {
+    process.env.READER_DICTIONARY_TIMEOUT_MS = '0';
+    expect(readerDictionaryConfig().timeoutMs).toBe(5000);
+
+    process.env.READER_DICTIONARY_TIMEOUT_MS = 'invalid';
+    expect(readerDictionaryConfig().timeoutMs).toBe(5000);
   });
 });
