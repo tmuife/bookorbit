@@ -9,16 +9,17 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-
     restart: unless-stopped
     init: true
-
     env_file:
       - .env
-
-    ports:
-      - "${APP_PORT:-3000}:${PORT:-3000}"
-
+    #ports:
+    #  - "${APP_PORT:-3000}:${PORT:-3000}"
+    networks:
+      caddy-edge:
+        aliases:
+          - reader-walterjin
+      reader-internal:
     environment:
       NODE_ENV: production
       PORT: ${PORT:-3000}
@@ -59,3 +60,11 @@ services:
       - no-new-privileges:true
 
     stop_grace_period: 30s
+
+networks:
+  caddy-edge:
+    external: true
+    name: caddy-edge
+
+  reader-internal:
+    driver: bridge
